@@ -1,0 +1,41 @@
+*.log
+
+# 数据
+data/
+*.pkl
+*.csv
+*.npy
+*.npz
+
+# 权重/大结果
+*.pt
+*.pth
+*.ckpt
+*.pth.tar
+results/**/*.pt
+results/**/*.pth
+
+# Python
+__pycache__/
+*.pyc
+venv/
+env/
+build/
+mmsdk.egg-info/
+
+# IDE
+.idea/
+.vscode/
+.env
+.DS_Store
+Thumbs.db
+
+# 密钥
+.env
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# SDK 作为独立第三方，不要直接塞
+CMU-MultimodalSDK/
