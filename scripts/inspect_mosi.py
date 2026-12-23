@@ -2,24 +2,24 @@ import pickle
 from pathlib import Path
 import numpy as np
 
-# 项目根目录
+# 根据脚本位置定位项目根目录，避免依赖运行命令时所在的当前目录。
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
-# 数据文件路径
+# 预期输入是包含 train/valid/test 字典的原始 CMU-MOSI pickle 文件。
 DATA_PATH = ROOT_DIR / "data" / "CMU-MOSI" / "mosi_raw.pkl"
 
 print("=" * 60)
 print("CMU-MOSI 数据集检查")
 print("=" * 60)
 
-# 1. 检查文件是否存在
+# 1. 先验证输入文件，给出明确路径错误，避免后续 pickle.load 报难以定位的异常。
 if not DATA_PATH.is_file():
     raise FileNotFoundError(f"找不到数据文件：{DATA_PATH}")
 
 print(f"文件路径：{DATA_PATH}")
 print(f"文件大小：{DATA_PATH.stat().st_size / 1024**2:.2f} MB")
 
-# 2. 加载数据
+# 2. 载入对象后逐层检查结构；pickle 仅应读取可信来源的数据文件。
 print("\n正在加载数据集...")
 
 with open(DATA_PATH, "rb") as f:
@@ -27,7 +27,7 @@ with open(DATA_PATH, "rb") as f:
 
 print("数据加载成功！")
 
-# 3. 检查整体结构
+# 3. 原始数据应为字典，顶层通常包含 train、valid、test。
 print("\n" + "=" * 60)
 print("一、数据集整体结构")
 print("=" * 60)
@@ -39,7 +39,7 @@ if not isinstance(data, dict):
 
 print("顶层字段：", list(data.keys()))
 
-# 4. 检查训练集、验证集和测试集
+# 4. 分别打印每个 split 的字段和数组统计，定位形状或非有限值异常。
 for split in ["train", "valid", "test"]:
 
     if split not in data:

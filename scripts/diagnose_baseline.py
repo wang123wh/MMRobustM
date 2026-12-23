@@ -7,6 +7,7 @@ import torch.nn as nn
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# 诊断必须使用与训练时相同的清洗数据、网络结构和标准化统计量。
 with open(
     ROOT / "data/CMU-MOSI/processed/mosi_clean.pkl",
     "rb"
@@ -21,6 +22,7 @@ checkpoint = torch.load(
 
 
 class MultimodalMLP(nn.Module):
+    """与 train_baseline.py 同构的模型，用于加载已有检查点做误差诊断。"""
 
     def __init__(self):
         super().__init__()
@@ -69,6 +71,7 @@ def prepare_features(split, modality):
 
     x = data[split][modality]
 
+    # 与训练阶段保持一致：全零帧是 padding，不参与片段级均值池化。
     mask = np.any(x != 0, axis=-1, keepdims=True)
 
     count = mask.sum(axis=1)
@@ -82,6 +85,7 @@ def prepare_features(split, modality):
 
     std = checkpoint["normalization"][modality]["std"].numpy()
 
+    # 使用检查点保存的训练统计量，不能在验证/测试集重新拟合标准化参数。
     x = (pooled - mean) / std
 
     x[count.squeeze(-1) == 0] = 0
@@ -94,6 +98,7 @@ def prepare_features(split, modality):
     return torch.from_numpy(x.astype(np.float32))
 
 
+# 不使用测试集调参；这里仅检查已训练模型在 valid/test 上的预测和异常样本。
 for split in ["valid", "test"]:
 
     print("\n" + "=" * 50)

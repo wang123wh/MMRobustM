@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 # ==========================
-# 1. 路径配置
+# 1. 输入输出路径及数据字段约定
 # ==========================
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
@@ -34,7 +34,7 @@ processed_data = {}
 split_ids = {}
 
 # ==========================
-# 3. 分别处理三个数据集
+# 3. 分别清洗 train、valid、test；这里不重新划分数据集
 # ==========================
 
 for split in SPLITS:
@@ -49,7 +49,7 @@ for split in SPLITS:
     # 样本数量
     n_samples = len(subset["id"])
 
-    # 检查并保留样本 ID
+    # 保留原始片段 ID，供后续按视频检查泄漏及追踪错误样本。
     ids = list(subset["id"])
     split_ids[split] = set(ids)
 
@@ -76,7 +76,7 @@ for split in SPLITS:
 
         abnormal_count = np.sum(~np.isfinite(x))
 
-        # 清洗 NaN 和 Inf
+        # 将 NaN/Inf 置零以保证后续数值计算可用；同时记录数量用于数据质量检查。
         x = np.nan_to_num(
             x,
             nan=0.0,
@@ -93,7 +93,7 @@ for split in SPLITS:
         print("数据类型：", x.dtype)
         print("已清理异常数值：", abnormal_count)
 
-        # 检查全零时间步
+        # 统计全零帧。基线脚本会把全零特征帧视作 padding/无效帧。
         zero_steps = np.all(x == 0, axis=-1)
 
         print("全零时间步比例：",
@@ -114,7 +114,7 @@ for split in SPLITS:
     audio_nonzero = np.any(audio != 0, axis=-1)
     vision_nonzero = np.any(vision != 0, axis=-1)
 
-    # 暂时只统计，不直接认定为有效长度
+    # 这里只报告非零时间步数量及模态间位置一致率，不将其写成新的长度标注。
     lengths = text_nonzero.sum(axis=1)
 
     print("\n文本非零时间步统计：")
@@ -131,7 +131,7 @@ for split in SPLITS:
     print("文本与视觉非零位置一致率：",
           f"{np.mean(text_nonzero == vision_nonzero):.2%}")
 
-    # 展示前五个样本的非零位置
+    # 展示少量样本的有效位置，便于人工核对 padding 是否符合预期。
     print("\n前五个样本的文本非零位置：")
 
     for i in range(min(5, n_samples)):
@@ -139,7 +139,7 @@ for split in SPLITS:
         print(f"样本 {i}: {positions.tolist()}")
 
     # --------------------------
-    # 3.3 标签处理
+    # 3.3 标签整理为每个片段一个有限的浮点数
     # --------------------------
 
     labels = np.asarray(
@@ -159,7 +159,7 @@ for split in SPLITS:
     print("中性情感样本：", np.sum(labels == 0))
 
 # ==========================
-# 4. 检查不同数据集的 ID 交集
+# 4. 检查不同 split 没有重复片段 ID，避免相同样本被用于训练和评估
 # ==========================
 
 print("\n" + "=" * 60)
@@ -180,7 +180,7 @@ for a, b in [
         f"{a} 与 {b} 存在重复 ID"
 
 # ==========================
-# 5. 保存清洗后的数据
+# 5. 保存结构化清洗结果，后续训练脚本直接读取此文件
 # ==========================
 
 with open(SAVE_PATH, "wb") as f:
